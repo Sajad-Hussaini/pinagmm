@@ -1,123 +1,118 @@
-<div align="center">
-  <img src="https://raw.githubusercontent.com/Sajad-Hussaini/pinagmm/main/src/pinagmm/gui/assets/logo.png" alt="PINAGMM Logo" width="300"/>
-  <br>
-  <h1>PINAGMM: Physics-Informed Neural Additive Ground Motion Model</h1>
+<p align="center"><img src="src/pinagmm/gui/assets/logo.png" width="120" alt="PINAGMM logo"></p>
 
-  <p>
-    <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.12+-blue.svg" alt="Python"></a>
-    <a href="https://opensource.org/licenses/GPL-3.0"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg" alt="License"></a>
-    <a href="https://pinagmm.onrender.com"><img src="https://img.shields.io/badge/Live-Web_App-success?style=flat&logo=render" alt="Live Web App"></a>
-    <a href="https://doi.org/10.5281/zenodo.20746843"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.20746843-blue.svg" alt="DOI"></a>
-  </p>
-</div>
+# PINAGMM
 
-**PINAGMM** is a unified generative framework designed for performance-based earthquake engineering. It bridges statistical machine-learning prediction of discrete intensity measures (IMs) with the synthesis of hazard-compatible, three-component stochastic ground motion time-series.
+PINAGMM is a ground motion model (GMM) for the major (M), intermediate (I) and vertical (V) principal components
+of ground motion. For an earthquake scenario, it predicts the median and the covariance of 69 outputs per record:
+peak ground acceleration (PGA), peak ground velocity (PGV), 5%-damped spectral acceleration (SA) at 15 periods
+(0.03 to 4 s) and six stochastic-model parameters for each component. The sampled parameters drive a stochastic
+model ([sgsim](https://github.com/Sajad-Hussaini/sgsim)) that generates three-component acceleration time series.
+Predictions and motions can be conditioned on target PGA, PGV or SA values, for example from a conditional mean
+spectrum or a uniform hazard spectrum.
 
-Powered by a Physics-Informed Neural Additive Model (NAM) coupled with [Multivariate Mixed-Effects Regression (MMER)](https://github.com/Sajad-Hussaini/mmer) and a [Stochastic Simulation Engine (SGSIM)](https://github.com/Sajad-Hussaini/sgsim), PINAGMM enables direct conditional simulation of physically coherent ground motions for prescribed earthquake hazard scenarios, bypassing the need for artificial time-domain spectral matching.
-
-
-## Table of Contents
-- [Installation](#installation)
-- [Desktop Application (GUI)](#desktop-application-gui)
-- [Web Demo App](#web-demo-app)
-- [Python API & Custom Workflows](#python-api--custom-workflows)
-- [Contact & Support](#contact--support)
-- [License](#license)
-- [References](#references)
+The model is a physics-constrained neural additive model fitted with multivariate mixed-effects regression
+([mmer](https://github.com/Sajad-Hussaini/mmer)) to NGA-West2 records (see [Reference](#reference)).
 
 ## Installation
 
-Install **PINAGMM** directly from GitHub with a single command in your terminal:
+Use a new virtual environment with Python 3.12 or newer. The package pins the versions of sgsim, Dash and Plotly
+that were used and tested, so a separate environment avoids conflicts with other installed versions.
 
 ```bash
+python -m venv pinagmm-env
+pinagmm-env\Scripts\activate          # Windows
+source pinagmm-env/bin/activate       # Linux and macOS
 pip install git+https://github.com/Sajad-Hussaini/pinagmm.git
 ```
 
-<details>
-<summary><b>Updating to the Latest Version</b></summary>
-To update to the latest version at any time, run:
-
-```bash
-pip install --upgrade git+https://github.com/Sajad-Hussaini/pinagmm.git
-```
-</details>
-
-## Desktop Application (GUI)
-
-The simplest way to use **PINAGMM** on your local machine is through its interactive Graphical User Interface (GUI). 
-
-Once installed, launch the application by running a single command in your terminal:
+## Graphical user interface
 
 ```bash
 pinagmm
 ```
 
-This automatically opens the PINAGMM interface in your web browser.
+The GUI runs on your computer only (http://127.0.0.1:8050) and opens in your web browser. Press Ctrl+C in the
+terminal to stop it.
 
-<details>
-<summary><b>Key Capabilities & Deliverables</b></summary>
+1. Enter the scenario. The **Prediction** tab updates at once (median, 16th to 84th percentiles and a table of all outputs).
+2. Optional: add targets (PGA or SA in g, PGV in cm/s). The prediction and the motions are then conditioned on them.
+3. Set the number of motions and click **Simulate**. Enter a seed to repeat a result.
+4. Optional: tick **Match targets in the simulated motions** (see [Simulation](#simulation)).
+5. See the motions and their spectra in the **Time series** and **Spectra** tabs and download them as CSV files.
 
-- **Earthquake Scenario Inputs:**
-- **Hazard-Targeting (Conditional Simulation):**
-- **GMM Prediction and Response Spectra Visualization:**
-- **Stochastic Time-Series Simulation:**
-- **One-Click Downloading Data:**
+## Python API
 
-</details>
+```python
+from pinagmm import PINAGMM
 
-## Web Demo App
+gmm = PINAGMM()
+scenario = dict(Mw=6.5, Ztor=1.0, Rrup=25.0, Vs30=560.0, Fm=0)
 
-For users who want to explore the interface without installing the package, a hosted cloud preview is available:
+pred = gmm.predict(**scenario)                                    # medians (inputs may also be arrays)
+std = gmm.std()                                                   # standard deviations in ln units
+pred_c = gmm.predict(**scenario, conditions={"M_SA_1": 0.5})      # medians conditioned on a target
 
-🌐 **[Launch the Live Web Demo](https://pinagmm.onrender.com)**
-
-> ⚠️ **Demo Note:** The web demo runs on a lightweight free cloud tier with limited resources. It is designed for quick interface exploration. For full-scale ground motion generation and batch stochastic simulations, please run the desktop application locally via `pinagmm`.
-
-## Python API & Custom Workflows
-
-If you need to automate batch calculations, integrate PINAGMM into existing engineering scripts, or build custom simulation workflows, PINAGMM provides a simple Python API.
-
-A fully functional reference script is provided in the repository example folder:
-📄 **[`example/run_me.py`](example/run_me.py)**
-
-<details>
-<summary><b>Example Demonstration</b></summary>
-
-1. **Median Predictions:**
-2. **Unconditional Stochastic Simulation:**
-3. **Conditional Hazard Simulation:**
-4. **Data Export & Plotting:**
-
-</details>
-
-You can run the script directly from your terminal and see results on your desktop:
-```bash
-python example/run_me.py
+sim = gmm.simulate(**scenario, n=20, conditions={"M_SA_1": 0.5}, match_target=True, seed=1)
+sim.acc            # accelerations in g, shape (20, 3, npts); components M, I, V; time step sim.dt
+sim.spectra()      # SA in g, shape (20, 3, 15)
+sim.params         # sampled outputs used for each motion
+sim.save("motions")  # motion_001.csv, ... (time, M, I, V) and params.csv
 ```
 
-## Contact & Support
-For any questions, assistance, or suggestions, please feel free to contact:
+`example/run_me.py` is a complete example. `gmm.sample()` returns sampled outputs without simulation, and
+`gmm.cov` is the covariance matrix of the 69 outputs in ln units.
 
-**S. M. Sajad Hussaini**  
-📧 [hussaini.smsajad@gmail.com](mailto:hussaini.smsajad@gmail.com)
+## Inputs and outputs
 
-> Please include "PINAGMM" in the subject line for a quicker response.
+| Input | Description | Recommended range |
+|---|---|---|
+| `Mw` | Moment magnitude | 4.5 to 7.6 |
+| `Rrup` | Closest distance to the rupture (km) | 10 to 200 |
+| `Vs30` | Time-averaged shear-wave velocity of the top 30 m (m/s) | 180 to 760 |
+| `Ztor` | Depth to the top of the rupture (km) | 0 to 15 |
+| `Fm` | Fault mechanism: 0 strike-slip, 2 reverse, 3 reverse-oblique | Normal faulting is not covered |
 
-## License
+Outside the recommended range, the Python API gives a warning and the GUI does not run.
 
-**PINAGMM** is distributed under the [**GNU General Public License v3 (GPLv3)**](https://opensource.org/licenses/GPL-3.0). See the [LICENSE](LICENSE) file for the full text.
+Outputs are named `<component>_<quantity>`; for example, `M_SA_1` is SA at 1 s of the major component.
 
-> You are free to use, modify, and distribute this software for academic and research purposes. Any commercial use or distribution of modified versions requires the entire project to be open-sourced under the same GPLv3 license. For proprietary commercial exemptions, please refer to the Contact section.
+| Quantity | Description | Unit |
+|---|---|---|
+| `PGA`, `PGV` | Peak ground acceleration and velocity | g, cm/s |
+| `SA_T` | 5%-damped SA at period T (0.03 to 4 s) | g |
+| `E` | Energy, integral of the squared acceleration | g²·s |
+| `D` | Duration of the modulating function | s |
+| `C`, `S` | Centroid and spread of the modulating function | s |
+| `fL`, `fU` | Lower and upper filter frequencies | Hz |
 
-## References
+## Simulation
 
-If you use PINAGMM in your research, please cite the following references:
+Each motion uses its own sampled output vector and independent white noise for each component. Before
+simulation, samples with E_I > E_M or fL ≥ fU in any component are rejected and drawn again, and the centroid
+and spread ratios are limited as described in the reference. All motions and components of a simulation have the
+same length (zeros are added at the end). The time step is 0.005 s by default.
 
-**[1] Primary Reference (Methodology)**  
-*A Physics-Informed Neural Additive Ground Motion Model for Hazard-Compatible Three-Component Stochastic Simulation*  
-*DOI: to be added later*  
-(Journal of Earthquake Engineering & Structural Dynamics)
+With targets, the parameters are sampled from the conditional distribution. The simulated SA then scatters around
+the targets because of the random white noise. With `match_target=True` (GUI: **Match targets in the simulated
+motions**):
 
-**[2] PINAGMM Software Package**  
-*Physics-Informed Neural Additive Ground Motion Model*  
-*DOI: [https://doi.org/10.5281/zenodo.20746843](https://doi.org/10.5281/zenodo.20746843)*
+- One target: motions are simulated from the unconditional distribution and kept when their own value is within
+  ±10% of the target (simulation-consistent conditioning). This is slower for rare targets.
+- Several targets: for each conditional sample, the best of 30 white-noise realizations is kept (phase screening).
+
+## Analysis scripts
+
+The `analysis` folder holds the scripts used for the analyses and figures of the reference
+(see [analysis/README.md](analysis/README.md)). They are not needed to use the model.
+
+## Reference
+
+Hussaini SMS, Karimzadeh S, Lourenço PB. A physics-constrained neural additive ground motion model for conditional
+three-component stochastic simulation. *Earthquake Engineering & Structural Dynamics* (DOI to be added).
+
+Software: https://doi.org/10.5281/zenodo.20746843
+
+## License and contact
+
+GNU General Public License v3 (see [LICENSE](LICENSE)).
+Questions and suggestions: S. M. Sajad Hussaini, hussaini.smsajad@gmail.com (please include "PINAGMM" in the subject).

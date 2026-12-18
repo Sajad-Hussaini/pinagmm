@@ -1,3 +1,1 @@
-from .app import app, run_app
-
-__all__ = ["app", "run_app"]
+"""Local web GUI of PINAGMM."""
